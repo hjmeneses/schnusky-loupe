@@ -63,6 +63,20 @@ float shape_dist(float2 p)
 	return dist;
 }
 
+// Guía: contorno punteado de 2 px donde aparecería la lente, sin tocar la imagen
+float4 PSGuide(VertData v_in) : TARGET
+{
+	float4 base = image.Sample(textureSampler, v_in.uv);
+	float2 q = v_in.uv * size - lens_center;
+	float gd = shape_dist(q);
+	float gw = max(fwidth(gd), 0.0001);
+	float outline = saturate(1.0 - abs(gd + 1.0) / gw);
+	float dash = step(0.5, frac(atan2(q.y, q.x) * 0.15915494 * 64.0));
+	float a = outline * lerp(0.35, 0.95, dash);
+	float3 c = lerp(float3(0.0, 0.0, 0.0), float3(0.48, 0.42, 1.0), dash);
+	return float4(lerp(base.rgb, c, a), max(base.a, a));
+}
+
 float4 PSLoupe(VertData v_in) : TARGET
 {
 	float2 p = v_in.uv * size;
@@ -87,10 +101,12 @@ float4 PSLoupe(VertData v_in) : TARGET
 	float m = max(1.0, mag * (1.0 - fisheye * 0.75 * r2));
 	float2 s = cursor + (p - cursor) / m;
 
-	// Bisel de vidrio: cerca de la orilla la imagen se dobla hacia el centro
+	// Bisel de vidrio: cerca de la orilla la imagen se dobla hacia el centro. El corrimiento
+	// (0.45·k²·bezel/m) crece a lo más 0.9/m por px, menos que lo que avanza la imagen (1/m):
+	// así la imagen se comprime en la orilla pero nunca se dobla sobre sí misma (rayas).
 	float k = bezel > 0.0 ? saturate(1.0 + d / bezel) : 0.0;
 	float2 dir = q / max(length(q), 0.0001);
-	s -= dir * (refraction * k * k * bezel);
+	s -= dir * (refraction * 0.45 * k * k * bezel / m);
 
 	s = clamp(s, float2(0.0, 0.0), size);
 	float4 col = image.Sample(textureSampler, s / size);
@@ -114,5 +130,14 @@ technique Draw
 	{
 		vertex_shader = VSDefault(v_in);
 		pixel_shader  = PSLoupe(v_in);
+	}
+}
+
+technique Guide
+{
+	pass
+	{
+		vertex_shader = VSDefault(v_in);
+		pixel_shader  = PSGuide(v_in);
 	}
 }
