@@ -1,0 +1,118 @@
+// Schnusky Loupe: lupa que amplía la fuente alrededor del cursor.
+//
+// La ampliación deja fijo el punto del cursor: el pixel p de la lente muestra
+// s = cursor + (p - cursor) / aumento. Así, aunque la lente se quede quieta en una orilla, lo
+// ampliado sigue al cursor (que se ve descentrado dentro de ella) y s siempre cae entre el
+// cursor y p, o sea dentro de la fuente: nunca se ve negro.
+//
+// La forma es la superelipse de obs-squircle, con una función de distancia con signo para que
+// la orilla salga suavizada a cualquier tamaño.
+
+uniform float4x4 ViewProj;
+uniform texture2d image;
+
+uniform float2 size;         // tamaño de la fuente en px
+uniform float2 cursor;       // punto que se amplía, en px de la fuente
+uniform float2 lens_center;  // centro de la lente, en px
+uniform float2 lens_half;    // medio ancho y medio alto de la lente (ya con la animación)
+uniform float radius;        // radio de las esquinas en px
+uniform float power;         // exponente de la superelipse (2 = arco de círculo)
+uniform float mag;           // aumento (1 = sin aumento)
+uniform float fisheye;       // 0 = plano; 1 = el aumento baja hacia la orilla
+uniform float bezel;         // ancho del bisel de vidrio en px (0 = sin vidrio)
+uniform float refraction;    // cuánto dobla la imagen el bisel
+uniform float rim;           // brillo de la orilla
+uniform float border;        // grosor del marco en px
+uniform float4 border_color; // color del marco, alfa sin premultiplicar
+uniform float shadow;        // opacidad de la sombra
+uniform float shadow_size;   // alcance de la sombra en px
+
+sampler_state textureSampler {
+	Filter   = Linear;
+	AddressU = Clamp;
+	AddressV = Clamp;
+};
+
+struct VertData {
+	float4 pos : POSITION;
+	float2 uv  : TEXCOORD0;
+};
+
+VertData VSDefault(VertData v_in)
+{
+	VertData v_out;
+	v_out.pos = mul(float4(v_in.pos.xyz, 1.0), ViewProj);
+	v_out.uv  = v_in.uv;
+	return v_out;
+}
+
+// Distancia aproximada en px a la orilla de la lente (negativa adentro). Igual que en
+// obs-squircle: rectángulo fuera de las esquinas y superelipse en ellas.
+float shape_dist(float2 p)
+{
+	float r = clamp(radius, 0.0001, min(lens_half.x, lens_half.y));
+	float2 q = abs(p) - (lens_half - r);
+	float dist = max(q.x, q.y) - r;
+	if (q.x > 0.0 && q.y > 0.0) {
+		float n = power;
+		float2 a = min(q / r, float2(64.0, 64.0)); // positivos: aquí pow no ve negativos
+		float g = pow(pow(a.x, n) + pow(a.y, n), 1.0 / n);
+		float2 grad = float2(pow(a.x, n - 1.0), pow(a.y, n - 1.0)) * pow(max(g, 0.0001), 1.0 - n);
+		dist = (g - 1.0) * r / max(length(grad), 0.0001);
+	}
+	return dist;
+}
+
+float4 PSLoupe(VertData v_in) : TARGET
+{
+	float2 p = v_in.uv * size;
+	float4 base = image.Sample(textureSampler, v_in.uv);
+	float2 q = p - lens_center;
+
+	// Sombra suave debajo de la lente, un poco corrida hacia abajo
+	float sd = shape_dist(q - float2(0.0, shadow_size * 0.35));
+	float sh = shadow * (1.0 - smoothstep(-shadow_size * 0.25, shadow_size, sd));
+	base.rgb *= 1.0 - sh;
+	base.a = max(base.a, sh);
+
+	float d = shape_dist(q);
+	float fw = max(fwidth(d), 0.0001);
+	float inside = saturate(0.5 - d / fw);
+	if (inside <= 0.0)
+		return base;
+
+	// Ojo de pez: el aumento baja de la orilla hacia afuera, sin llegar a reducir
+	float2 nq = q / max(lens_half, float2(1.0, 1.0));
+	float r2 = saturate(dot(nq, nq));
+	float m = max(1.0, mag * (1.0 - fisheye * 0.75 * r2));
+	float2 s = cursor + (p - cursor) / m;
+
+	// Bisel de vidrio: cerca de la orilla la imagen se dobla hacia el centro
+	float k = bezel > 0.0 ? saturate(1.0 + d / bezel) : 0.0;
+	float2 dir = q / max(length(q), 0.0001);
+	s -= dir * (refraction * k * k * bezel);
+
+	s = clamp(s, float2(0.0, 0.0), size);
+	float4 col = image.Sample(textureSampler, s / size);
+
+	// Brillo de la orilla, más fuerte del lado de la luz (arriba a la izquierda)
+	float light = rim * k * k * k * (0.55 + 0.45 * dot(dir, float2(-0.6, -0.8)));
+	col.rgb = saturate(col.rgb + light * col.a);
+
+	// Marco hacia adentro de la orilla
+	float inner = border > 0.0 ? saturate(0.5 - (d + border) / fw) : inside;
+	float ring = (inside - inner) * border_color.a;
+	col.rgb = lerp(col.rgb, border_color.rgb, ring / max(inside, 0.0001));
+	col.a = max(col.a, ring);
+
+	return lerp(base, col, inside);
+}
+
+technique Draw
+{
+	pass
+	{
+		vertex_shader = VSDefault(v_in);
+		pixel_shader  = PSLoupe(v_in);
+	}
+}
