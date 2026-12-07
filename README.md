@@ -15,7 +15,17 @@ Filtro para OBS Studio que pone una **lupa** sobre una captura y la mueve con el
 
 <img src="images/guia.png" alt="Contorno punteado de la lupa sobre la fuente, visible solo fuera del aire" width="900">
 
-**Estado:** versión 0.1.0, compilada para OBS 33 y probada en Windows. En macOS y Linux el plugin se compila, pero todavía no lee el cursor del sistema: ahí solo funciona con **Seguir: punto fijo**.
+### Zoom a pantalla completa
+
+Con una tecla, la lente crece desde donde está hasta llenar el cuadro. Las esquinas se enderezan, el vidrio se desvanece y una onda sale desde el cursor. En pantalla completa:
+
+- **Aumento propio** (1.75× por defecto), más bajo que el de la lupa para que el cambio no maree.
+- **Zona muerta** (50 % por defecto): el cursor se mueve libre en el centro de la vista; si sale de esa zona, la vista lo sigue con suavidad, sin rebote y sin salir nunca de la fuente.
+- **Onda al cambiar**, con intensidad ajustable (0 la apaga). Al volver, la vista se encoge de regreso a la lupa o a la imagen normal.
+
+<img src="images/pantalla-completa.png" alt="La lente creciendo hasta llenar el cuadro, con una onda que dobla el panel izquierdo" width="900">
+
+**Estado:** versión 0.2.0, compilada para OBS 33 y probada en Windows. En macOS y Linux el plugin se compila, pero todavía no lee el cursor del sistema: ahí solo funciona con **Seguir: punto fijo**.
 
 ## Descarga e instalación
 
@@ -37,6 +47,7 @@ En **Configuración → Atajos de teclado**, bajo el nombre de la fuente que tie
 | Mostrar lupa mientras se mantiene | Solo se ve mientras la tecla está presionada. |
 | Lupa: más aumento / menos aumento | Multiplica o divide el aumento por 1.25 (de 1.25× a 8×). |
 | Lupa: más grande / más chica | Multiplica o divide el tamaño por 1.15 (de 40 a 2000 px). |
+| Lupa: zoom a pantalla completa | Entra o sale de la pantalla completa. Funciona aunque la lupa esté oculta. |
 
 Vienen sin tecla asignada. Para usar las de mostrar, desmarca **Mostrar la lupa** en el filtro y la lupa empieza oculta.
 
@@ -48,6 +59,7 @@ Vienen sin tecla asignada. Para usar las de mostrar, desmarca **Mostrar la lupa*
 - **Estilo:** vidrio (bisel, refracción y brillo de la orilla) o plano.
 - **Marco** y su color, **Sombra** y su tamaño, **Suavizado** del movimiento.
 - **Mostrar un contorno donde aparecerá la lupa (solo fuera del aire).**
+- **Zoom a pantalla completa**, **Aumento en pantalla completa**, **Zona muerta** y **Onda al cambiar**.
 
 ## Compilar
 
@@ -83,7 +95,17 @@ An OBS Studio filter that puts a **loupe** on a capture and moves it with the mo
 
 <img src="images/guia.png" alt="Dashed outline of the loupe over the source, visible only off air" width="900">
 
-**Status:** version 0.1.0, built for OBS 33 and tested on Windows. On macOS and Linux the plugin builds, but it does not read the system cursor yet: there it only works with **Follow: fixed point**.
+#### Fullscreen zoom
+
+With one hotkey, the lens grows from where it is until it fills the frame. The corners straighten, the glass fades out and a ripple spreads from the cursor. In fullscreen:
+
+- **Its own magnification** (1.75× by default), lower than the loupe's so the switch does not make people dizzy.
+- **Dead zone** (50 % by default): the cursor moves freely in the middle of the view; once it leaves that zone, the view follows smoothly, without bouncing and without ever leaving the source.
+- **Ripple when switching**, with adjustable strength (0 turns it off). On the way back, the view shrinks back into the loupe or the normal image.
+
+<img src="images/pantalla-completa.png" alt="The lens growing to fill the frame, with a ripple bending the left panel" width="900">
+
+**Status:** version 0.2.0, built for OBS 33 and tested on Windows. On macOS and Linux the plugin builds, but it does not read the system cursor yet: there it only works with **Follow: fixed point**.
 
 ### Download and install
 
@@ -105,6 +127,7 @@ In **Settings → Hotkeys**, under the name of the source that has the filter:
 | Show loupe while held | Visible only while the key is down. |
 | Loupe: zoom in / zoom out | Multiplies or divides magnification by 1.25 (1.25× to 8×). |
 | Loupe: bigger / smaller | Multiplies or divides the size by 1.15 (40 to 2000 px). |
+| Loupe: fullscreen zoom | Enters or leaves fullscreen. Works even while the loupe is hidden. |
 
 They come unbound. To use the show hotkeys, untick **Show the loupe** in the filter so it starts hidden.
 
@@ -116,6 +139,7 @@ They come unbound. To use the show hotkeys, untick **Show the loupe** in the fil
 - **Style:** glass (bezel, refraction and edge highlight) or flat.
 - **Border** and its color, **Shadow** and its size, movement **Smoothing**.
 - **Show an outline where the loupe will appear (only off air).**
+- **Fullscreen zoom**, **Fullscreen magnification**, **Dead zone** and **Ripple when switching**.
 
 ### Build
 

@@ -1,7 +1,7 @@
 // Schnusky Loupe: lupa que amplía la fuente alrededor del cursor.
 //
 // La ampliación deja fijo el punto del cursor: el pixel p de la lente muestra
-// s = cursor + (p - cursor) / aumento. Así, aunque la lente se quede quieta en una orilla, lo
+// s = anchor_src + (p - anchor_dst) / aumento, con las dos anclas en el cursor. Así, aunque la lente se quede quieta en una orilla, lo
 // ampliado sigue al cursor (que se ve descentrado dentro de ella) y s siempre cae entre el
 // cursor y p, o sea dentro de la fuente: nunca se ve negro.
 //
@@ -12,7 +12,8 @@ uniform float4x4 ViewProj;
 uniform texture2d image;
 
 uniform float2 size;         // tamaño de la fuente en px
-uniform float2 cursor;       // punto que se amplía, en px de la fuente
+uniform float2 anchor_src;   // punto de la fuente que queda en anchor_dst (lupa: el cursor)
+uniform float2 anchor_dst;   // dónde se dibuja ese punto (lupa: el cursor; pantalla completa: el centro)
 uniform float2 lens_center;  // centro de la lente, en px
 uniform float2 lens_half;    // medio ancho y medio alto de la lente (ya con la animación)
 uniform float radius;        // radio de las esquinas en px
@@ -26,6 +27,10 @@ uniform float border;        // grosor del marco en px
 uniform float4 border_color; // color del marco, alfa sin premultiplicar
 uniform float shadow;        // opacidad de la sombra
 uniform float shadow_size;   // alcance de la sombra en px
+uniform float2 ripple_origin; // de dónde sale la onda, en px
+uniform float ripple_radius;  // radio actual del frente de onda
+uniform float ripple_amp;     // cuánto mueve la imagen (0 = sin onda)
+uniform float ripple_width;   // grosor del frente
 
 sampler_state textureSampler {
 	Filter   = Linear;
@@ -56,8 +61,8 @@ float shape_dist(float2 p)
 	if (q.x > 0.0 && q.y > 0.0) {
 		float n = power;
 		float2 a = min(q / r, float2(64.0, 64.0)); // positivos: aquí pow no ve negativos
-		float g = pow(pow(a.x, n) + pow(a.y, n), 1.0 / n);
-		float2 grad = float2(pow(a.x, n - 1.0), pow(a.y, n - 1.0)) * pow(max(g, 0.0001), 1.0 - n);
+		float g = pow(abs(pow(abs(a.x), n) + pow(abs(a.y), n)), 1.0 / n);
+		float2 grad = float2(pow(abs(a.x), n - 1.0), pow(abs(a.y), n - 1.0)) * pow(max(g, 0.0001), 1.0 - n);
 		dist = (g - 1.0) * r / max(length(grad), 0.0001);
 	}
 	return dist;
@@ -77,10 +82,31 @@ float4 PSGuide(VertData v_in) : TARGET
 	return float4(lerp(base.rgb, c, a), max(base.a, a));
 }
 
+// Onda: xy = corrimiento radial en px, z = brillo del frente
+float3 ripple_at(float2 p)
+{
+	float2 rel = p - ripple_origin;
+	float r = length(rel);
+	float x = (r - ripple_radius) / max(ripple_width, 1.0);
+	float env = exp(-2.0 * x * x);
+	float2 off = rel / max(r, 0.0001) * sin(x * 6.2831853) * ripple_amp * env;
+	return float3(off, env * saturate(ripple_amp / 22.0));
+}
+
+float4 PSRipple(VertData v_in) : TARGET
+{
+	float3 rp = ripple_at(v_in.uv * size);
+	float4 c = image.Sample(textureSampler, saturate(v_in.uv + rp.xy / size));
+	c.rgb = saturate(c.rgb + 0.06 * rp.z * c.a);
+	return c;
+}
+
 float4 PSLoupe(VertData v_in) : TARGET
 {
-	float2 p = v_in.uv * size;
-	float4 base = image.Sample(textureSampler, v_in.uv);
+	float3 rp = ripple_at(v_in.uv * size);
+	float2 p = v_in.uv * size + rp.xy;
+	float4 base = image.Sample(textureSampler, saturate(p / size));
+	base.rgb = saturate(base.rgb + 0.06 * rp.z * base.a);
 	float2 q = p - lens_center;
 
 	// Sombra suave debajo de la lente, un poco corrida hacia abajo
@@ -99,7 +125,7 @@ float4 PSLoupe(VertData v_in) : TARGET
 	float2 nq = q / max(lens_half, float2(1.0, 1.0));
 	float r2 = saturate(dot(nq, nq));
 	float m = max(1.0, mag * (1.0 - fisheye * 0.75 * r2));
-	float2 s = cursor + (p - cursor) / m;
+	float2 s = anchor_src + (p - anchor_dst) / m;
 
 	// Bisel de vidrio: cerca de la orilla la imagen se dobla hacia el centro. El corrimiento
 	// (0.45·k²·bezel/m) crece a lo más 0.9/m por px, menos que lo que avanza la imagen (1/m):
@@ -113,7 +139,7 @@ float4 PSLoupe(VertData v_in) : TARGET
 
 	// Brillo de la orilla, más fuerte del lado de la luz (arriba a la izquierda)
 	float light = rim * k * k * k * (0.55 + 0.45 * dot(dir, float2(-0.6, -0.8)));
-	col.rgb = saturate(col.rgb + light * col.a);
+	col.rgb = saturate(col.rgb + (light + 0.06 * rp.z) * col.a);
 
 	// Marco hacia adentro de la orilla
 	float inner = border > 0.0 ? saturate(0.5 - (d + border) / fw) : inside;
@@ -139,5 +165,14 @@ technique Guide
 	{
 		vertex_shader = VSDefault(v_in);
 		pixel_shader  = PSGuide(v_in);
+	}
+}
+
+technique Ripple
+{
+	pass
+	{
+		vertex_shader = VSDefault(v_in);
+		pixel_shader  = PSRipple(v_in);
 	}
 }
