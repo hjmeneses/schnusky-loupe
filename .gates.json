@@ -1,0 +1,12 @@
+{
+  "forbid": [
+    {
+      "why": "los filtros son fuentes privadas y el registro falla sin avisar: registrar en el padre (filter_add)",
+      "pattern": "obs_hotkey_register_source\\s*\\(\\s*(l->context|context|source)\\b",
+      "paths": [
+        "src"
+      ],
+      "why_en": "filters are private sources and registration silently fails: register on the parent (filter_add)"
+    }
+  ]
+}
