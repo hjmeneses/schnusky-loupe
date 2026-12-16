@@ -1,0 +1,16 @@
+{
+  "display_name": "Schnusky Loupe for OBS",
+  "id": "com.github.hjmeneses.schnusky-loupe",
+  "version": "@PLUGIN_VERSION@",
+  "authors": ["hjmeneses"],
+  "name": "schnusky-loupe",
+  "description": "A loupe filter that follows the mouse and magnifies a capture around the cursor, with a glass squircle lens",
+  "os_arch": "windows-x64, macos, ubuntu-x86_64",
+  "urls": {
+    "repository": "https://github.com/hjmeneses/schnusky-loupe",
+    "website": "https://github.com/hjmeneses/schnusky-loupe",
+    "support": "https://github.com/hjmeneses/schnusky-loupe/issues"
+  },
+  "has_banner": false,
+  "has_icon": false
+}
