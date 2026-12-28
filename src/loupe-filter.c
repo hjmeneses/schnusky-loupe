@@ -25,6 +25,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <string.h>
 
 #include "cursor.h"
+#include "source-color.h"
 
 #define S_VISIBLE "visible"
 #define S_FOLLOW "follow"
@@ -645,6 +646,14 @@ static void loupe_tick(void *data, float seconds)
 /* ------------------------------------------------------------------------- */
 /* Dibujo                                                                    */
 
+// Deja pasar la fuente sin tocarla
+static void pass_through(obs_source_t *filter)
+{
+	const bool previous = source_color_begin(obs_filter_get_target(filter));
+	obs_source_skip_video_filter(filter);
+	gs_set_linear_srgb(previous);
+}
+
 static void loupe_render(void *data, gs_effect_t *unused)
 {
 	UNUSED_PARAMETER(unused);
@@ -657,7 +666,7 @@ static void loupe_render(void *data, gs_effect_t *unused)
 	const bool rippling = l->ripple_t >= 0.0;
 	const bool guide = !lens && l->guide;
 	if ((!lens && !guide && !rippling) || !l->have_point || !w || !h) {
-		obs_source_skip_video_filter(l->context);
+		pass_through(l->context);
 		return;
 	}
 
