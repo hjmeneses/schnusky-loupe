@@ -25,7 +25,7 @@ Con una tecla, la lente crece desde donde está hasta llenar el cuadro. Las esqu
 
 <img src="images/pantalla-completa.png" alt="La lente creciendo hasta llenar el cuadro, con una onda que dobla el panel izquierdo" width="900">
 
-**Estado:** versión 0.2.1, compilada para OBS 33 y probada en Windows. En macOS y Linux el plugin se compila, pero todavía no lee el cursor del sistema: ahí solo funciona con **Seguir: punto fijo**.
+**Estado:** versión 0.2.2, compilada para OBS 33 y probada en Windows. En macOS y Linux el plugin se compila, pero todavía no lee el cursor del sistema: ahí solo funciona con **Seguir: punto fijo**.
 
 ## Descarga e instalación
 
@@ -105,7 +105,7 @@ With one hotkey, the lens grows from where it is until it fills the frame. The c
 
 <img src="images/pantalla-completa.png" alt="The lens growing to fill the frame, with a ripple bending the left panel" width="900">
 
-**Status:** version 0.2.1, built for OBS 33 and tested on Windows. On macOS and Linux the plugin builds, but it does not read the system cursor yet: there it only works with **Follow: fixed point**.
+**Status:** version 0.2.2, built for OBS 33 and tested on Windows. On macOS and Linux the plugin builds, but it does not read the system cursor yet: there it only works with **Follow: fixed point**.
 
 ### Download and install
 
